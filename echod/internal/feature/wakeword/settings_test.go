@@ -8,6 +8,7 @@ import (
 
 	"github.com/HuskerMinion/techo5/echod/internal/config"
 	"github.com/HuskerMinion/techo5/echod/internal/hardware/speaker"
+	"github.com/HuskerMinion/techo5/echod/internal/lib/audio"
 )
 
 // Quiet hours take the tone away. It is the same answer the turn asks for the microphone's history
@@ -98,5 +99,31 @@ func TestAFollowUpCanHaveAToneOfItsOwn(t *testing.T) {
 	want := speaker.Length(speaker.WakeTone(config.ToneDing))
 	if d := ChimeLength(0, true); d != want {
 		t.Errorf("the follow-up lasted %s, want the Ding's %s", d, want)
+	}
+}
+
+func TestChimeLengthIncludesTheFadeWithoutEchoCancellation(t *testing.T) {
+	config.Use(filepath.Join(t.TempDir(), "config.json"))
+	if err := config.Set().Wake(0).Tone(config.ToneHA); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.Set().Microphone().Cancel(false); err != nil {
+		t.Fatal(err)
+	}
+	oldSoundsDir := speaker.SoundsDir
+	speaker.SoundsDir = t.TempDir()
+	t.Cleanup(func() { speaker.SoundsDir = oldSoundsDir })
+
+	if got, want := ChimeLength(0, false), time.Duration(speaker.ClipWake.Ms())*time.Millisecond; got != want {
+		t.Errorf("stock chime hold = %v, want %v", got, want)
+	}
+
+	pcm := audio.Tone(660, 0.2, speaker.Rate, 0.2)
+	pcm = append(pcm, audio.Tone(660, 0.6, speaker.Rate, 0.001)...)
+	if err := audio.WriteWAV(filepath.Join(speaker.SoundsDir, "wake_word_triggered.wav"), pcm, speaker.Rate, 1); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := ChimeLength(0, false), 800*time.Millisecond; got != want {
+		t.Errorf("custom chime hold = %v, want %v", got, want)
 	}
 }

@@ -58,10 +58,13 @@ func Tones(slot int, followUp bool) bool {
 	return toneFor(slot, followUp) != config.ToneNone && !config.Quiet()
 }
 
-// ChimeLength is how long that sound is loud: what a turn waits out before it sends the microphone.
-// Without the echo canceller it waits out more of the fade (speaker.Audible).
+// ChimeLength includes the full fade when echo cancellation is off and the microphone is held.
 func ChimeLength(slot int, followUp bool) time.Duration {
-	return speaker.Audible(speaker.WakeTone(toneFor(slot, followUp)), !config.Get().Microphone.Cancel)
+	notes := speaker.WakeTone(toneFor(slot, followUp))
+	if !config.Get().Microphone.Cancel {
+		return speaker.Length(notes)
+	}
+	return speaker.Audible(notes, false)
 }
 
 // Delivery is how a slot's reply should reach the device.

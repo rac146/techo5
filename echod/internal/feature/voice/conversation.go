@@ -2872,7 +2872,7 @@ func (s *saidCheck) watch(frame []int16) bool {
 	return false
 }
 
-// toneEnds is how long after a turn opens its wake sound is loud enough to matter to the microphones.
+// toneEnds is how long after a turn opens it waits out the wake sound and playback buffers.
 // A headphone jack asleep when the turn opens plays it that much later (#537).
 func toneEnds(slot int, followUp bool) time.Duration {
 	return wakeword.ChimeLength(slot, followUp) + speaker.HardwareTail + speaker.Get().WakeDelay()
